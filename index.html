@@ -469,9 +469,8 @@ import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
 
 /* ================= 지점 설정 — 여기만 채우면 돼요 ================= */
 const CONFIG = {
-  // 체험 신청 알림 받을 곳 (FormSubmit). 메일 주소를 넣고 첫 신청이 들어오면 그 메일로 '활성화' 메일이 와요.
-  // 활성화 후 FormSubmit 이 주는 랜덤 주소(예: 'a1b2c3d4e5...')로 바꿔 넣으면 페이지 소스에 메일이 노출되지 않아요.
-  notifyEmail: 'pcbpcb1990@gmail.com',
+  // 체험 신청 알림: Web3Forms Access Key (신청이 들어오면 가입한 메일로 바로 알림이 와요)
+  web3formsKey: '03e0c0ad-fb70-47c2-b026-cf1357a8ab0b',
   // 트레이너 소개 (비워두면 섹션이 숨겨져요)
   trainers: [
     // { name:'홍길동', role:'대표 트레이너', photo:'', intro:'한 줄 소개', certs:['자격증 1', '자격증 2'] },
@@ -1124,19 +1123,20 @@ $('#tform').addEventListener('submit', async e=>{
   if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return formErr('전화번호를 010-0000-0000 형식으로 입력해주세요');
   if (!$('#fAgree').checked) return formErr('개인정보 수집·이용에 동의해주세요');
   if ($('#botcheck').checked) return;
-  if (!CONFIG.notifyEmail) return formErr('신청 접수 설정이 아직 안 됐어요. 잠시 후 다시 시도해주세요.');
+  if (!CONFIG.web3formsKey) return formErr('신청 접수 설정이 아직 안 됐어요. 잠시 후 다시 시도해주세요.');
   const btn=$('#tSubmit'); btn.disabled=true; btn.textContent='접수 중…';
   try{
-    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.notifyEmail)}`, {method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'},
+    const res = await fetch('https://api.web3forms.com/submit', {method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'},
       body: JSON.stringify({
-        _subject: `[상동역점 체험 신청] ${name} · ${phone}`,
-        _template: 'table', _captcha: 'false',
+        access_key: CONFIG.web3formsKey,
+        subject: `[상동역점 체험 신청] ${name} · ${phone}`,
+        from_name: '메타무브짐PT 상동역점 랜딩',
         '성함': name, '전화번호': phone,
         'AI 움직임 체크': lastSummary || '체크 안 함',
         '신청 시각': new Date().toLocaleString('ko-KR'),
       })});
     const j = await res.json().catch(()=>({}));
-    if (!res.ok || String(j.success)!=='true') throw new Error(j.message || res.status);
+    if (!res.ok || j.success!==true) throw new Error(j.message || res.status);
     $('#tform').hidden=true; $('#doneName').textContent=name; $('#tdone').hidden=false;
   }catch(err){
     console.error(err); formErr('접수 중 문제가 생겼어요. 잠시 후 다시 시도해주세요.');
